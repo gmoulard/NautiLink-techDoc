@@ -1,5 +1,9 @@
 # NautiLink — documentation technique
 
+
+https://gmoulard.github.io/NautiLink-techDoc/
+
+
 Site de documentation technique de [NautiLink](https://github.com/gmoulard/NautiLink), publié sur GitHub Pages avec [MkDocs](https://www.mkdocs.org/) et le thème Material.
 
 La documentation n'est pas recopiée : le dépôt NautiLink est relié par le **sous-module** `nautilink/` (branche `main`), et le site est construit à partir de ses fichiers `docs/`, `server/README.md` et `app/README.md`. La spécification reste écrite et corrigée dans NautiLink.
