@@ -7,7 +7,10 @@ name: Documentation technique (GitHub Pages)
 #   - push sur main : le commit pointé par le sous-module ;
 #   - lancement manuel : case « derniere » cochée (par défaut) pour prendre le
 #     dernier commit de la branche main de NautiLink ;
-#   - chaque nuit : dernier commit de main de NautiLink.
+#   - modification de la documentation sur main de NautiLink : repository_dispatch
+#     « nautilink-docs » envoyé par le workflow .github/workflows/techdoc.yml de
+#     NautiLink (secret TECHDOC_TOKEN) ; dernier commit de main de NautiLink ;
+#   - chaque nuit (filet de sécurité) : dernier commit de main de NautiLink.
 on:
   push:
     branches: [main]
@@ -17,6 +20,8 @@ on:
         description: "Documenter le dernier commit de main de NautiLink (sinon celui du sous-module)"
         type: boolean
         default: true
+  repository_dispatch:
+    types: [nautilink-docs]
   schedule:
     - cron: "17 3 * * *"
 
@@ -37,7 +42,7 @@ jobs:
         with:
           submodules: true
       - name: Dernière version de NautiLink
-        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.derniere)
+        if: github.event_name == 'schedule' || github.event_name == 'repository_dispatch' || (github.event_name == 'workflow_dispatch' && inputs.derniere)
         run: git submodule update --remote nautilink
       - uses: actions/setup-python@v5
         with:

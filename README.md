@@ -21,7 +21,20 @@ La documentation n'est pas recopiée : le dépôt NautiLink est relié par le **
 2. Settings → Pages → Build and deployment → Source : **GitHub Actions**.
 3. Actions → « Documentation technique (GitHub Pages) » → Run workflow (ou pousser sur `main`).
 
-Le site est republié à chaque push sur `main`, chaque nuit et à la demande, avec la dernière version de `main` de NautiLink (sauf push : version pointée par le sous-module).
+Le site est republié :
+
+- **à chaque modification de la documentation sur `main` de NautiLink** : le workflow `.github/workflows/techdoc.yml` de NautiLink envoie un `repository_dispatch` (`nautilink-docs`) ; il lui faut le secret `TECHDOC_TOKEN` (voir ci-dessous) ;
+- chaque nuit, en filet de sécurité, et à la demande : dernière version de `main` de NautiLink ;
+- à chaque push sur `main` de ce dépôt : version pointée par le sous-module.
+
+### Secret `TECHDOC_TOKEN` (dans NautiLink)
+
+1. GitHub → Settings (du compte) → Developer settings → Personal access tokens → **Fine-grained tokens** → Generate new token.
+2. Repository access : **Only select repositories** → `gmoulard/NautiLink-techDoc`.
+3. Permissions → Repository permissions → **Contents : Read and write** (exigé par GitHub pour `repository_dispatch`).
+4. Copier le jeton, puis dans le dépôt **NautiLink** : Settings → Secrets and variables → Actions → New repository secret, nom `TECHDOC_TOKEN`.
+
+Le jeton expire (durée choisie à sa création) : le renouveler et remplacer le secret. Sans secret, l'étape est sautée sans échec et seule la republication de la nuit a lieu.
 
 ## Construire en local
 
