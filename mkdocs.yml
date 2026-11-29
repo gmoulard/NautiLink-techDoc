@@ -1,0 +1,103 @@
+site_name: NautiLink — documentation technique
+site_description: Documentation technique de NautiLink (applications Android et iPhone, Application web, serveur)
+repo_url: https://github.com/gmoulard/NautiLink
+repo_name: gmoulard/NautiLink
+edit_uri: edit/main/
+# Sources assemblées par outils/assembler.sh (pages/ + nautilink/docs/).
+docs_dir: _sources
+site_dir: _site
+
+hooks:
+  - outils/liens.py
+
+exclude_docs: |
+  docs/tmp/
+  docs/Todo-ithem-for-todo.md
+  *.pptx
+  *.py
+
+theme:
+  name: material
+  language: fr
+  logo: docs/assets/logo/nautilink-icone.svg
+  favicon: docs/assets/logo/nautilink-icone.svg
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: indigo
+      toggle: { icon: material/weather-night, name: Mode sombre }
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: indigo
+      toggle: { icon: material/weather-sunny, name: Mode clair }
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.top
+    - search.highlight
+    - content.code.copy
+
+plugins:
+  - search:
+      lang: fr
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - pymdownx.details
+  - pymdownx.highlight
+  - pymdownx.inlinehilite
+  - pymdownx.tasklist:
+      custom_checkbox: true
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - toc:
+      permalink: true
+      # Ancres à la manière de GitHub (accents gardés) : les liens des documents de NautiLink restent valables.
+      slugify: !!python/object/apply:pymdownx.slugs.slugify
+        kwds: { case: lower }
+
+validation:
+  links:
+    not_found: warn
+    anchors: info
+
+nav:
+  - Accueil: index.md
+  - Spécification:
+      - Glossaire: docs/00-glossaire.md
+      - Cahier des charges: docs/01-cahier-des-charges.md
+      - Règles métier: docs/02-regles-metier.md
+      - Parcours utilisateur: docs/03-parcours-utilisateur.md
+      - Modèle économique: docs/04-modele-economique.md
+      - Identité de marque: docs/05-identite-marque.md
+      - Textes affichés: docs/textes/avertissement-beta.md
+  - Technique:
+      - Architecture: docs/08-architecture.md
+      - API (OpenAPI): api.md
+      - Versions: docs/09-versions.md
+      - Serveur: server/README.md
+      - Application: app/README.md
+  - Études:
+      - SMS et MMS sur Android: docs/etudes/sms-mms-android.md
+      - GPS en arrière-plan (Android): docs/etudes/gps-arriere-plan-android.md
+      - Autorisations Android: docs/etudes/autorisations-android.md
+      - Localisation en arrière-plan (iPhone): docs/etudes/localisation-arriere-plan-iphone.md
+      - Notes vocales: docs/etudes/notes-vocales.md
+      - API Météo-France: docs/etudes/meteofrance-connexion.md
+      - Nom NautiLink: docs/etudes/nom-nautilink.md
+      - Cartes du SHOM: docs/etudes/shom-cartes.md
+      - Versions de l'Application web: docs/etudes/versions-web.md
+      - App Store et Google Play: docs/etudes/app-store.md
+      - Atelier du look: docs/etudes/Atelier du look.md
+  - Tests: docs/tests/scenarios-fonctionnels.md
+  - Suivi:
+      - Décisions: docs/07-decisions.md
+      - Questions ouvertes: docs/06-questions-ouvertes.md
+      - TODO: docs/TODO.md
+      - Actions réalisées: docs/Todo-done.md

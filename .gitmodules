@@ -1,0 +1,4 @@
+[submodule "nautilink"]
+	path = nautilink
+	url = https://github.com/gmoulard/NautiLink
+	branch = main

@@ -1,0 +1,66 @@
+name: Documentation technique (GitHub Pages)
+
+# Construit le site MkDocs à partir du sous-module nautilink/ et le publie sur
+# GitHub Pages (Settings → Pages → Source : GitHub Actions).
+#
+# Version de NautiLink documentée :
+#   - push sur main : le commit pointé par le sous-module ;
+#   - lancement manuel : case « derniere » cochée (par défaut) pour prendre le
+#     dernier commit de la branche main de NautiLink ;
+#   - chaque nuit : dernier commit de main de NautiLink.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      derniere:
+        description: "Documenter le dernier commit de main de NautiLink (sinon celui du sous-module)"
+        type: boolean
+        default: true
+  schedule:
+    - cron: "17 3 * * *"
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - name: Dernière version de NautiLink
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.derniere)
+        run: git submodule update --remote nautilink
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Construire le site
+        env:
+          NO_MKDOCS_2_WARNING: "1"
+        run: |
+          ./outils/assembler.sh
+          mkdocs build
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
