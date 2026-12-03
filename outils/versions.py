@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
 """Remplit la page « Versions » (_sources/versions.md) au moment de la construction.
 
-Trois tableaux, rien n'est recopié dans ce dépôt :
-  - « Dernières versions » : versions écrites dans NautiLink (sous-module), au
-    commit documenté : server/VERSION, docs/api/openapi.yaml (info.version),
-    app/pubspec.yaml, site/VERSION ; build = nombre de commits (D-217, D-223) ;
-  - « En production » : versions lues sur les services publiés au moment de la
-    construction : serveur (…/api/sante), site de présentation et applications
-    (pied de page et bloc « Installer » de https://nautilink.org), App Store
-    (site/app-store.txt) ;
+Deux tableaux, rien n'est recopié dans ce dépôt :
+  - « Dernières versions et production », une ligne par composant :
+      dernière version écrite dans NautiLink (sous-module) au commit documenté
+      (server/VERSION, docs/api/openapi.yaml, app/pubspec.yaml, site/VERSION ;
+      build = nombre de commits, D-217, D-223), et version servie, lue en ligne
+      à la construction : serveur (…/api/sante), application et site (pied de
+      page et bloc « Installer » de https://nautilink.org), App Store
+      (site/app-store.txt). Le bouton « Mettre à jour les versions en
+      production » relit ces versions en direct (pages/js/versions.js) ;
   - « Historique » : matrice de compatibilité de docs/09-versions.md (§ 3), reprise
     telle quelle, liens relatifs ramenés sous docs/.
 
@@ -64,69 +65,81 @@ def lien_commit(sha: str) -> str:
     return f"[`{sha[:7]}`]({DEPOT}/commit/{sha})" if re.fullmatch(r"[0-9a-f]{7,40}", sha or "") else INCONNU
 
 
-def dernieres() -> list[str]:
-    serveur = lire(NL / "server" / "VERSION").strip() or INCONNU
-    site = lire(NL / "site" / "VERSION").strip() or INCONNU
+def lire_versions_fichiers() -> dict:
+    v = {}
+    v["serveur"] = lire(NL / "server" / "VERSION").strip() or INCONNU
+    v["site"] = lire(NL / "site" / "VERSION").strip() or INCONNU
     m = re.search(r"^info:\s*\n(?:[ \t]+.*\n)*?[ \t]+version:\s*([^\s#]+)", lire(NL / "docs" / "api" / "openapi.yaml"), re.M)
-    api = m.group(1) if m else INCONNU
+    v["api"] = m.group(1) if m else INCONNU
     m = re.search(r"^version:\s*([0-9][^\s+#]*)", lire(NL / "app" / "pubspec.yaml"), re.M)
-    appli = m.group(1) if m else INCONNU
+    v["appli"] = m.group(1) if m else INCONNU
+    return v
+
+
+def lire_production() -> dict:
+    """Versions servies, lues en ligne ; mêmes lectures que pages/js/versions.js."""
+    p = {}
+    try:
+        s = json.loads(telecharger(SANTE) or "{}")
+    except ValueError:
+        s = {}
+    p["serveur"] = (s.get("version") or INCONNU, s.get("build") or INCONNU, s.get("commit", ""))
+    texte = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", telecharger(VITRINE))))
+    m = re.search(r"Version V([0-9][\w.\-]*), build (\d+), construite à partir du commit ([0-9a-f]{7,40})", texte)
+    p["appli"] = m.groups() if m else (INCONNU, INCONNU, "")
+    m = re.search(r"· V([0-9][\w.\-]*) · build (\d+) · commit ([0-9a-f]{7,40})", texte)
+    p["site"] = m.groups() if m else (INCONNU, INCONNU, "")
+    return p
+
+
+def cellule(cle: str, valeur: str) -> str:
+    return f'<span id="prod-{cle}">{valeur}</span>'
+
+
+def etat(derniere: str, prod: str) -> str:
+    if INCONNU in (derniere, prod):
+        return "?"
+    return "à jour" if derniere == prod else "à déployer"
+
+
+def tableau() -> list[str]:
+    d = lire_versions_fichiers()
+    p = lire_production()
     sha = git("rev-parse", "HEAD")
     build = git("rev-list", "--count", "HEAD")
     if git("rev-parse", "--is-shallow-repository") == "true":
         build = ""  # historique incomplet : le compte serait faux
     build = build or INCONNU
     date = git("log", "-1", "--format=%cs") or INCONNU
-    lignes = [
-        "| Composant | Version | Fichier |",
-        "|-----------|---------|---------|",
-        f"| Serveur (et Application web) | {serveur} | `server/VERSION` |",
-        f"| API (contrat) | {api} | `docs/api/openapi.yaml` |",
-        f"| Application mobile (Android, iPhone) | {appli} | `app/pubspec.yaml` |",
-        f"| Site de présentation | {site} | `site/VERSION` |",
-        "",
-        f"Commit de NautiLink : {lien_commit(sha)} du {date} ; build à ce commit : {build} "
-        "(nombre de commits de `main`, le même pour tous les composants construits à ce commit).",
-    ]
-    return lignes
-
-
-def production() -> list[str]:
-    lignes = ["| Composant | Version | Build | Commit | Lu sur |", "|-----------|---------|-------|--------|-------|"]
-    try:
-        s = json.loads(telecharger(SANTE) or "{}")
-    except ValueError:
-        s = {}
-    lignes.append(f"| Serveur et Application web (pi-appliance) | {s.get('version') or INCONNU} | "
-                  f"{s.get('build') or INCONNU} | {lien_commit(s.get('commit', ''))} | <{SANTE}> |")
-
-    texte = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", telecharger(VITRINE))))
-    m = re.search(r"Version V([0-9][\w.\-]*), build (\d+), construite à partir du commit ([0-9a-f]{7,40})", texte)
-    appli = (m.group(1), m.group(2), lien_commit(m.group(3))) if m else (INCONNU, INCONNU, INCONNU)
-    lignes.append(f"| Application Android (APK du site) | {appli[0]} | {appli[1]} | {appli[2]} | <{VITRINE}#installer> |")
 
     store = [l.strip() for l in lire(NL / "site" / "app-store.txt").splitlines()
              if l.strip() and not l.lstrip().startswith("#")]
-    if store:
-        lignes.append(f"| Application iPhone (App Store) | voir la fiche | | | <{store[0]}> |")
-    else:
-        lignes.append(f"| Application iPhone (App Store) | pas encore publiée | | | `site/app-store.txt` |")
+    iphone = f"[sur l'App Store]({store[0]})" if store else "pas encore sur l'App Store"
 
-    m = re.search(r"· V([0-9][\w.\-]*) · build (\d+) · commit ([0-9a-f]{7,40})", texte)
-    site = (m.group(1), m.group(2), lien_commit(m.group(3))) if m else (INCONNU, INCONNU, INCONNU)
-    lignes.append(f"| Site de présentation | {site[0]} | {site[1]} | {site[2]} | <{VITRINE}> |")
+    def ligne(nom: str, cle: str, derniere: str, source: str) -> str:
+        v, b, c = p[cle]
+        return (f'| {nom} | <span id="derniere-{cle}">{derniere}</span> | {cellule(cle + "-version", v)} | '
+                f'{cellule(cle + "-build", b)} | {cellule(cle + "-commit", lien_commit(c))} | '
+                f'{cellule(cle + "-etat", etat(derniere, v))} | <{source}> |')
 
-    m = re.search(r"Serveur de production V([0-9][\w.\-]*), build (\d+)", texte)
-    annonce = f"V{m.group(1)}, build {m.group(2)}" if m else None
-    if annonce and s.get("version") and annonce != f"V{s['version']}, build {s.get('build')}":
-        lignes += ["", f"!!! warning \"Serveur à redéployer\"\n    Le site annonce le serveur {annonce} "
-                   f"(dernière image publiée), mais pi-appliance sert encore la V{s['version']}, build {s.get('build')} : "
-                   "redémarrer le service sur le Pi pour qu'il télécharge l'image `latest` "
-                   "([Images du serveur](docs/09-versions.md#4-images-du-serveur))."]
     heure = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
-    lignes += ["", f"Lu au moment de la construction de ce site, le {heure} ; le site est reconstruit "
-               "à chaque modification de la documentation de NautiLink et chaque nuit."]
-    return lignes
+    return [
+        "| Composant | Dernière version | En production | Build | Commit | État | Lu sur |",
+        "|-----------|------------------|---------------|-------|--------|------|--------|",
+        ligne("Serveur et Application web (pi-appliance)", "serveur", d["serveur"], SANTE),
+        ligne("Application Android (APK du site)", "appli", d["appli"], VITRINE + "#installer"),
+        f"| Application iPhone | {d['appli']} | {iphone} | | | | `site/app-store.txt` |",
+        ligne("Site de présentation", "site", d["site"], VITRINE),
+        f"| API (contrat) | {d['api']} | celle du serveur | | | | `docs/api/openapi.yaml` |",
+        "",
+        f"« Dernière version » : fichiers de version de NautiLink au commit documenté, {lien_commit(sha)} du {date} "
+        f"(build {build}, nombre de commits de `main`). « En production » : lu en ligne "
+        f'<span id="prod-heure">à la construction du site, le {heure}</span>.',
+        "",
+        '<button id="maj-versions" class="md-button md-button--primary" type="button">'
+        "Mettre à jour les versions en production</button> "
+        '<span id="maj-message"></span>',
+    ]
 
 
 def historique() -> list[str]:
@@ -147,7 +160,7 @@ def historique() -> list[str]:
 
 def main() -> None:
     contenu = lire(PAGE)
-    for cle, f in (("@DERNIERES@", dernieres), ("@PRODUCTION@", production), ("@HISTORIQUE@", historique)):
+    for cle, f in (("@VERSIONS@", tableau), ("@HISTORIQUE@", historique)):
         contenu = contenu.replace(cle, "\n".join(f()))
     PAGE.write_text(contenu, encoding="utf-8")
     print("Page des versions remplie")

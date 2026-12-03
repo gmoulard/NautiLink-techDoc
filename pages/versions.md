@@ -2,17 +2,11 @@
 
 Tableaux remplis à chaque construction du site par `outils/versions.py` : rien n'est recopié ici. Règles de numérotation et compatibilité : [Versions et compatibilité](docs/09-versions.md).
 
-## Dernières versions
+## Dernières versions et production
 
-Versions écrites dans NautiLink au commit documenté (dernière construction de `main`).
+Pour chaque composant : la dernière version écrite dans NautiLink et celle réellement servie. « À déployer » : la production n'a pas encore la dernière version.
 
-@DERNIERES@
-
-## En production
-
-Versions réellement servies, lues sur les services publiés.
-
-@PRODUCTION@
+@VERSIONS@
 
 ## Historique des versions
 

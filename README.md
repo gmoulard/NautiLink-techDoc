@@ -13,10 +13,10 @@ La documentation n'est pas recopiée : le dépôt NautiLink est relié par le **
 | Fichier | Rôle |
 |---------|------|
 | `nautilink/` | Sous-module : dépôt NautiLink. |
-| `pages/` | Pages propres à ce site : accueil (`index.md`), API OpenAPI affichée avec Redoc (`api.md`), onglet « Versions » (`versions.md`). |
+| `pages/` | Pages propres à ce site : accueil (`index.md`), API OpenAPI affichée avec Redoc (`api.md`), onglet « Versions » (`versions.md`, bouton de mise à jour en direct `js/versions.js`). |
 | `mkdocs.yml` | Configuration du site : menu, thème, Mermaid, ancres à la manière de GitHub. |
 | `outils/assembler.sh` | Rassemble `pages/` et les documents de NautiLink dans `_sources/`. |
-| `outils/versions.py` | Remplit l'onglet « Versions » à la construction : dernières versions (fichiers de version de NautiLink), versions en production (serveur, application, site, lues en ligne), historique (matrice de `docs/09-versions.md`). |
+| `outils/versions.py` | Remplit l'onglet « Versions » à la construction : un tableau qui met côte à côte la dernière version de chaque composant (fichiers de version de NautiLink) et la version en production (serveur, application, site, lues en ligne), puis l'historique (matrice de `docs/09-versions.md`). |
 | `outils/liens.py` | Renvoie les liens vers des fichiers non publiés (code, `compose.yaml`, site de présentation) vers GitHub ou le site. |
 | `.github/workflows/pages.yml` | Construction et publication sur GitHub Pages. |
 

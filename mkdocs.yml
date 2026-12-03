@@ -37,6 +37,9 @@ theme:
     - search.highlight
     - content.code.copy
 
+extra_javascript:
+  - js/versions.js
+
 plugins:
   - search:
       lang: fr
