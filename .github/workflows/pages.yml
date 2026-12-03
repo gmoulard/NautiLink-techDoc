@@ -44,6 +44,9 @@ jobs:
       - name: Dernière version de NautiLink
         if: github.event_name == 'schedule' || github.event_name == 'repository_dispatch' || (github.event_name == 'workflow_dispatch' && inputs.derniere)
         run: git submodule update --remote nautilink
+      - name: Historique complet de NautiLink
+        # Build = nombre de commits (page « Versions ») : il faut tout l'historique.
+        run: git -C nautilink fetch --unshallow --quiet origin || true
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"

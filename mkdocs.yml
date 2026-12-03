@@ -12,7 +12,7 @@ hooks:
 
 exclude_docs: |
   docs/tmp/
-  docs/Todo-ithem-for-todo.md
+  docs/todo/Todo-ithem-for-todo.md
   *.pptx
   *.py
 
@@ -96,8 +96,9 @@ nav:
       - App Store et Google Play: docs/etudes/app-store.md
       - Atelier du look: docs/etudes/Atelier du look.md
   - Tests: docs/tests/scenarios-fonctionnels.md
+  - Versions: versions.md
   - Suivi:
       - Décisions: docs/07-decisions.md
       - Questions ouvertes: docs/06-questions-ouvertes.md
-      - TODO: docs/TODO.md
-      - Actions réalisées: docs/Todo-done.md
+      - TODO: docs/todo/TODO.md
+      - Actions réalisées: docs/todo/Todo-done.md

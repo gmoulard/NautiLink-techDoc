@@ -26,4 +26,6 @@ cp -r pages/. _sources/
 commit=$(git -C nautilink rev-parse HEAD)
 date=$(git -C nautilink log -1 --format=%cs)
 sed -i -e "s/@COMMIT@/$commit/g" -e "s/@COMMIT_COURT@/${commit::7}/g" -e "s/@DATE@/$date/g" _sources/index.md
+# Page « Versions » : dernières versions, versions en production, historique.
+python3 outils/versions.py || python outils/versions.py
 echo "Sources assemblées (NautiLink ${commit::7} du $date)"
