@@ -6,8 +6,8 @@ Deux tableaux, rien n'est recopié dans ce dépôt :
       dernière version écrite dans NautiLink (sous-module) au commit documenté
       (server/VERSION, docs/api/openapi.yaml, app/pubspec.yaml, site/VERSION ;
       build = nombre de commits, D-217, D-223), et version servie, lue en ligne
-      à la construction : serveur (…/api/sante), application et site (pied de
-      page et bloc « Installer » de https://nautilink.org), App Store
+      à la construction : serveur (…/api/sante), applications (dernière release
+      GitHub, D-228), site (pied de page de https://nautilink.org), App Store
       (site/app-store.txt). Le bouton « Mettre à jour les versions en
       production » relit ces versions en direct (pages/js/versions.js) ;
   - « Historique » : matrice de compatibilité de docs/09-versions.md (§ 3), reprise
@@ -34,6 +34,8 @@ PAGE = RACINE / "_sources" / "versions.md"
 DEPOT = "https://github.com/gmoulard/NautiLink"
 SANTE = "https://vdl.moulard.org/nautilink/api/sante"
 VITRINE = "https://nautilink.org/"
+RELEASE = "https://api.github.com/repos/gmoulard/nautilink/releases/latest"
+RELEASES = "https://github.com/gmoulard/nautilink/releases/latest"
 INCONNU = "inconnue"
 
 
@@ -85,8 +87,15 @@ def lire_production() -> dict:
         s = {}
     p["serveur"] = (s.get("version") or INCONNU, s.get("build") or INCONNU, s.get("commit", ""))
     texte = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", telecharger(VITRINE))))
-    m = re.search(r"Version V([0-9][\w.\-]*), build (\d+), construite à partir du commit ([0-9a-f]{7,40})", texte)
-    p["appli"] = m.groups() if m else (INCONNU, INCONNU, "")
+    # Applications mobiles : dernière release GitHub (D-228), étiquette app-v<version>-<build>.
+    try:
+        r = json.loads(telecharger(RELEASE) or "{}")
+    except ValueError:
+        r = {}
+    m = re.fullmatch(r"app-v([0-9][\w.]*)-(\d+)", r.get("tag_name", ""))
+    fichiers = {f.get("name") for f in r.get("assets", [])}
+    for cle, nom in (("android", "nautilink.apk"), ("iphone", "nautilink-ios-non-signe.ipa")):
+        p[cle] = (m.group(1), m.group(2), r.get("target_commitish", "")) if m and nom in fichiers else (INCONNU, INCONNU, "")
     m = re.search(r"· V([0-9][\w.\-]*) · build (\d+) · commit ([0-9a-f]{7,40})", texte)
     p["site"] = m.groups() if m else (INCONNU, INCONNU, "")
     return p
@@ -127,8 +136,9 @@ def tableau() -> list[str]:
         "| Composant | Dernière version | En production | Build | Commit | État | Lu sur |",
         "|-----------|------------------|---------------|-------|--------|------|--------|",
         ligne("Serveur et Application web (pi-appliance)", "serveur", d["serveur"], SANTE),
-        ligne("Application Android (APK du site)", "appli", d["appli"], VITRINE + "#installer"),
-        f"| Application iPhone | {d['appli']} | {iphone} | | | | `site/app-store.txt` |",
+        ligne("Application Android (APK, Releases GitHub)", "android", d["appli"], RELEASES),
+        ligne("Application iPhone (IPA non signée, Releases GitHub)", "iphone", d["appli"], RELEASES),
+        f"| Application iPhone (App Store) | {d['appli']} | {iphone} | | | | `site/app-store.txt` |",
         ligne("Site de présentation", "site", d["site"], VITRINE),
         f"| API (contrat) | {d['api']} | celle du serveur | | | | `docs/api/openapi.yaml` |",
         "",

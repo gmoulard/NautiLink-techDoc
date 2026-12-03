@@ -2,10 +2,12 @@
 // Relit en direct les versions servies, comme outils/versions.py à la construction :
 //   - serveur : <https://vdl.moulard.org/nautilink/api/sante> (JSON, en-tête
 //     Access-Control-Allow-Origin depuis le serveur 0.2.49) ;
-//   - application Android et site : texte de <https://nautilink.org/>.
+//   - applications Android et iPhone : dernière release GitHub (D-228) ;
+//   - site : pied de page de <https://nautilink.org/>.
 (function () {
   const SANTE = "https://vdl.moulard.org/nautilink/api/sante";
   const VITRINE = "https://nautilink.org/";
+  const RELEASE = "https://api.github.com/repos/gmoulard/nautilink/releases/latest";
   const DEPOT = "https://github.com/gmoulard/NautiLink";
   const INCONNU = "inconnue";
 
@@ -42,19 +44,28 @@
     if (!r.ok) throw new Error("HTTP " + r.status);
     const doc = new DOMParser().parseFromString(await r.text(), "text/html");
     const texte = (doc.body ? doc.body.textContent : "").replace(/\s+/g, " ");
-    let m = texte.match(/Version V([0-9][\w.\-]*), build (\d+), construite à partir du commit ([0-9a-f]{7,40})/);
-    if (m) ligne("appli", m[1], m[2], m[3]); else ligne("appli", "", "", "");
-    m = texte.match(/· V([0-9][\w.\-]*) · build (\d+) · commit ([0-9a-f]{7,40})/);
+    const m = texte.match(/· V([0-9][\w.\-]*) · build (\d+) · commit ([0-9a-f]{7,40})/);
     if (m) ligne("site", m[1], m[2], m[3]); else ligne("site", "", "", "");
+  }
+
+  async function lireRelease() {
+    const r = await fetch(RELEASE, { cache: "no-store" });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const d = await r.json();
+    const m = /^app-v([0-9][\w.]*)-(\d+)$/.exec(d.tag_name || "");
+    const fichiers = new Set((d.assets || []).map((f) => f.name));
+    [["android", "nautilink.apk"], ["iphone", "nautilink-ios-non-signe.ipa"]].forEach(([cle, nom]) => {
+      if (m && fichiers.has(nom)) ligne(cle, m[1], m[2], d.target_commitish); else ligne(cle, "", "", "");
+    });
   }
 
   async function mettreAJour(bouton) {
     bouton.disabled = true;
     poser("maj-message", "Lecture en cours…");
     const echecs = [];
-    const resultats = await Promise.allSettled([lireServeur(), lireVitrine()]);
-    if (resultats[0].status === "rejected") echecs.push("serveur (" + resultats[0].reason.message + ")");
-    if (resultats[1].status === "rejected") echecs.push("nautilink.org (" + resultats[1].reason.message + ")");
+    const sources = ["serveur", "Releases GitHub", "nautilink.org"];
+    const resultats = await Promise.allSettled([lireServeur(), lireRelease(), lireVitrine()]);
+    resultats.forEach((r, i) => { if (r.status === "rejected") echecs.push(sources[i] + " (" + r.reason.message + ")"); });
     const heure = new Date().toLocaleString("fr-FR", { dateStyle: "long", timeStyle: "short" });
     poser("prod-heure", "en direct, le " + heure);
     poser("maj-message", echecs.length ? "Lecture impossible : " + echecs.join(", ") + "." : "Versions en production mises à jour.");
