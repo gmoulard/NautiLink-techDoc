@@ -1,4 +1,4 @@
-# Documentation technique de NautiLink
+# Documentation technique de Nautilink
 
 Documentation tirée du dépôt [NautiLink](https://github.com/gmoulard/NautiLink), relié à ce dépôt par le sous-module `nautilink/`. Elle n'est pas recopiée : chaque publication reprend les fichiers de `docs/` de NautiLink et les README du serveur et de l'application.
 
