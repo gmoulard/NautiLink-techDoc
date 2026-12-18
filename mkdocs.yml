@@ -97,6 +97,7 @@ nav:
       - Cartes du SHOM: docs/etudes/shom-cartes.md
       - Versions de l'Application web: docs/etudes/versions-web.md
       - App Store et Google Play: docs/etudes/app-store.md
+      - Bancs d'essai de charge: docs/etudes/banc-essai-charge.md
       - Atelier du look: docs/etudes/Atelier du look.md
   - Tests: docs/tests/scenarios-fonctionnels.md
   - Versions: versions.md
